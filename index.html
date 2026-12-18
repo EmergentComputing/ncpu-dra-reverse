@@ -76,6 +76,7 @@ article p{max-width:88ch;margin:8px 0}
 <section>
 <div class="row" style="margin-bottom:10px"><h2>Input</h2><small id="info"></small></div>
 <div class="tools"><input id="bits" type="text" aria-label="Binary input" value="110100101110001001101001011010" autocomplete="off" spellcheck="false"><button id="apply">Run</button><input id="size" type="number" aria-label="Random length" min="1" max="100" value="30"><button id="rand">Random</button></div>
+<small style="display:block;margin-top:8px">Trained on 3–20 bits · <b id="rangeStatus" aria-live="polite"></b></small>
 <div id="err" role="alert"></div>
 <div class="scroll"><div id="tapes"></div></div>
 <div class="stats"><span>Correct bits &nbsp;<b id="correct"></b></span><span>Full tape &nbsp;<b id="exact"></b></span><span title="Every cell must stay within 0.5 of the target throughout the scored window.">Steps <span id="scoreLabel"></span> &nbsp;<b id="stable"></b></span></div>
@@ -144,7 +145,8 @@ function load(bits){
  $('err').textContent='';$('bits').value=bits;n=bits.length;$('size').value=n;L=n+Math.max(1,Math.floor(n/5));sel=Math.floor(n/2);t=0;fail=Infinity;
  let x=new Float32Array(L*16);target=new Float32Array(L);
  for(let i=0;i<n;i++)target[n-i-1]=x[16*i]=+bits[i]*2-1;
- frames=[x];$('slider').max=16*L;$('info').textContent=n+' bits · '+L+' cells'+(n>20?' · Extrapolation':'');
+ frames=[x];$('slider').max=16*L;$('info').textContent=n+' bits · '+L+' cells';
+ $('rangeStatus').textContent=n<3||n>20?'Out of distribution (OOD)':'Within training range';
  $('scoreLabel').textContent=''+(4*L+1)+'–'+10*L;
  $('tapes').style.minWidth=80+L*17+'px';
  $('tapes').replaceChildren();
