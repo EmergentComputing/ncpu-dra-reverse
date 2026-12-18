@@ -43,6 +43,11 @@ canvas{display:block;width:100%;image-rendering:pixelated;cursor:crosshair;touch
 #indices span{position:absolute;transform:translateX(-50%)}
 article{border-top:1px solid var(--line);margin:22px 0;padding:18px 0;color:#41546b;line-height:1.55}
 article h2{color:#192637}
+.accuracy{border-collapse:collapse;width:100%;max-width:480px;font-size:14px;font-variant-numeric:tabular-nums;margin:12px 0}
+.accuracy th,.accuracy td{text-align:right;padding:5px 8px;border-bottom:1px solid var(--line)}
+.accuracy th:first-child{text-align:left}
+.accuracy tbody th{font-weight:400}
+.accuracy .ood{background:#f3f6fa}
 article p{max-width:88ch;margin:8px 0}
 .rule{display:grid;grid-template-columns: minmax(295px,32%) 1fr;gap:12px 24px;align-items:center;margin:15px 0;max-width:1020px}
 .rule dt{font:18px/1.5 Cambria,"Times New Roman",serif;color:#253481}
@@ -76,7 +81,6 @@ article p{max-width:88ch;margin:8px 0}
 <section>
 <div class="row" style="margin-bottom:10px"><h2>Input</h2><small id="info"></small></div>
 <div class="tools"><input id="bits" type="text" aria-label="Binary input" value="110100101110001001101001011010" autocomplete="off" spellcheck="false"><button id="apply">Run</button><input id="size" type="number" aria-label="Random length" min="1" max="100" value="30"><button id="rand">Random</button></div>
-<small style="display:block;margin-top:8px">Trained on 3–20 bits · <b id="rangeStatus" aria-live="polite"></b></small>
 <div id="err" role="alert"></div>
 <div class="scroll"><div id="tapes"></div></div>
 <div class="stats"><span>Correct bits &nbsp;<b id="correct"></b></span><span>Full tape &nbsp;<b id="exact"></b></span><span title="Every cell must stay within 0.5 of the target throughout the scored window.">Steps <span id="scoreLabel"></span> &nbsp;<b id="stable"></b></span></div>
@@ -103,6 +107,20 @@ article p{max-width:88ch;margin:8px 0}
 <dd>The same neural network <i>f</i> predicts a change for every cell from its own state and both reads. All cells update together, with each value limited to [−10, 10].</dd>
 </dl>
 <p><b>Scoring.</b> For a tape of <i>L</i> cells including blanks, the model gets 4<i>L</i> steps to reverse the bits. For the next 6<i>L</i> steps, every cell must have an absolute error below 0.5 in c0, including the blanks. The model never sees the target.</p>
+<h2 style="margin-top:24px">Accuracy by input length</h2>
+<p>Trained on 3–20 bits. Longer inputs are out of distribution (OOD).</p>
+<table class="accuracy" aria-label="Reverse accuracy by input length">
+<thead><tr><th>Input bits</th><th>Per bit</th><th>Stable exact</th></tr></thead>
+<tbody>
+<tr><th scope="row">10</th><td>100%</td><td>100%</td></tr>
+<tr><th scope="row">15</th><td>100%</td><td>100%</td></tr>
+<tr><th scope="row">20</th><td>100%</td><td>100%</td></tr>
+<tr class="ood"><th scope="row">25 · OOD</th><td>99.99%</td><td>99.32%</td></tr>
+<tr class="ood"><th scope="row">30 · OOD</th><td>99.08%</td><td>79.39%</td></tr>
+<tr class="ood"><th scope="row">35 · OOD</th><td>88.93%</td><td>7.03%</td></tr>
+<tr class="ood"><th scope="row">40 · OOD</th><td>67.99%</td><td>0%</td></tr>
+</tbody></table>
+<p>1,024 random inputs per length for this checkpoint. Per-bit accuracy counts correct output bits at step 10<i>L</i>. Stable exact counts inputs whose entire tape stayed correct for all 6<i>L</i> scored steps.</p>
 </article></main>
 <script>
 "use strict";
@@ -146,7 +164,6 @@ function load(bits){
  let x=new Float32Array(L*16);target=new Float32Array(L);
  for(let i=0;i<n;i++)target[n-i-1]=x[16*i]=+bits[i]*2-1;
  frames=[x];$('slider').max=16*L;$('info').textContent=n+' bits · '+L+' cells';
- $('rangeStatus').textContent=n<3||n>20?'Out of distribution (OOD)':'Within training range';
  $('scoreLabel').textContent=''+(4*L+1)+'–'+10*L;
  $('tapes').style.minWidth=80+L*17+'px';
  $('tapes').replaceChildren();
