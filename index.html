@@ -43,7 +43,12 @@ canvas{display:block;width:100%;image-rendering:pixelated;cursor:crosshair;touch
 #indices span{position:absolute;transform:translateX(-50%)}
 article{border-top:1px solid var(--line);margin:22px 0;padding:18px 0;color:#41546b;line-height:1.55}
 article h2{color:#192637}
-article p{max-width:90ch;margin:7px 0}
+article p{max-width:88ch;margin:8px 0}
+.rule{display:grid;grid-template-columns: minmax(295px,32%) 1fr;gap:12px 24px;align-items:center;margin:15px 0;max-width:1020px}
+.rule dt{font:18px/1.5 Cambria,"Times New Roman",serif;color:#253481}
+.rule sub,.rule sup{font-size:.72em;line-height:0}
+.rule dd{margin:0;max-width:70ch}
+@media(max-width:800px){.rule{grid-template-columns:1fr;gap:5px}.rule dd{margin-bottom:9px}}
 @media(max-width:600px){#matrix{grid-template-columns:49px minmax(0,1fr)}#indices{margin-left:51px}}
 .history{display:flex;flex-direction:column}
 .chart{flex:1;position:relative;min-height:320px;margin:14px 0 10px}
@@ -86,9 +91,17 @@ article p{max-width:90ch;margin:7px 0}
 </section>
 </div></div><article>
 <h2>How it works</h2>
-<p>Each column is a cell. The input starts in c0, which also holds the output. Channels c1–c15 are working memory. Blue represents −1, red +1, and white zero.</p>
-<p>Every step, each cell uses two read heads to look one or two places left or right. Each head assigns four weights with softmax and reads a weighted average of its neighbors. The same small network updates every cell in parallel.</p>
-<p>For a tape of length L, the model gets 4L steps to reverse the bits. It passes if the whole tape, including trailing blanks, stays correct for the next 6L steps. The target is used only for scoring.</p>
+<p>Each column shows one cell’s 16 values (<i>x</i><sub>i</sub>). The input is written once into c0, where the answer will appear. Blue (−1) means bit 0, red (+1) means bit 1, and white (0) means blank. Channels c1–c15 start at zero and serve as memory.</p>
+<p><b>Dynamic relative addressing</b> lets each cell change where it reads at every step. Select a cell and drag through time to see its two read heads change their weights.</p>
+<dl class="rule">
+<dt>α<sub>h</sub> = softmax(<i>W</i><sub>h</sub> <i>x</i><sub>i</sub> + <i>b</i><sub>h</sub>)</dt>
+<dd>Each head <i>h</i> uses the cell’s current state to assign four weights to offsets −2, −1, +1 and +2. The weights sum to one.</dd>
+<dt><i>r</i><sub>h</sub> = ∑<sub>δ</sub> α<sub>h,δ</sub> <i>x</i><sub>i+δ</sub></dt>
+<dd>The head reads a weighted average of all 16 values at those offsets. For example, a weight of 80% at −2 means 80% of the read comes from two cells to the left. Outside the tape, all values are zero.</dd>
+<dt><i>x</i>′<sub>i</sub> = clip(<i>x</i><sub>i</sub> + <i>f</i>(<i>x</i><sub>i</sub>, <i>r</i><sub>1</sub>, <i>r</i><sub>2</sub>))</dt>
+<dd>The same neural network <i>f</i> predicts a change for every cell from its own state and both reads. All cells update together, with each value limited to [−10, 10].</dd>
+</dl>
+<p><b>Scoring.</b> For a tape of <i>L</i> cells including blanks, the model gets 4<i>L</i> steps to reverse the bits. For the next 6<i>L</i> steps, every cell must have an absolute error below 0.5 in c0, including the blanks. The model never sees the target.</p>
 </article></main>
 <script>
 "use strict";
